@@ -7,6 +7,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+- Minimum required Python is now 3.13
+
 ### Fixed
 - Typo in `jbpy.extensions.tre.ICHIPB`: "XFRM_FLG" -> "XFRM_FLAG"
 
