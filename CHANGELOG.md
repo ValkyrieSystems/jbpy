@@ -7,16 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- TRE support: SECURA
+
+### Changed
+- Minimum required Python is now 3.13
+
 ### Fixed
 - Typo in `jbpy.extensions.tre.ICHIPB`: "XFRM_FLG" -> "XFRM_FLAG"
 
 
 ## [0.7.0] - 2026-11-13
 
-## Added
+### Added
 - Functions for reading and writing uncompressed image data
 
-## Removed
+### Removed
 - Some image_data helper functions
 
 
