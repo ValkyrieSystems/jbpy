@@ -2,7 +2,7 @@
 site_name = "jbpy Documentation"
 site_description = "Documentation for jbpy: a library for reading and writing Joint BIIF Profile files."
 site_author = "Valkyrie Systems Corporation"
-#site_url = "https://www.example.com/"  TODO: set once hosted
+site_url = "https://jbpy.readthedocs.io"
 repo_name = "ValkyrieSystems/jbpy"
 repo_url = "https://github.com/ValkyrieSystems/jbpy"
 docs_dir = "src"
@@ -15,11 +15,6 @@ Copyright &copy; 2026, Valkyrie Systems Corporation
 nav = [
     { "Get started" = "index.md"},
     { "CLI Reference" = "cli.md"},
-    {"API Reference" = [
-        {"jbpy" = "api/jbpy.md"},
-        {"jbpy.core" = "api/jbpy/core.md"},
-        {"jbpy.image_data" = "api/jbpy/image_data.md"},
-    ]},
 ]
 
 
@@ -63,3 +58,25 @@ pygments_lang_class = true
 [project.markdown_extensions.pymdownx.superfences]
 [project.markdown_extensions.admonition]
 [project.markdown_extensions.pymdownx.details]
+
+[project.plugins.mkdocstrings.handlers.python]
+inventories = [
+    "https://docs.python.org/3/objects.inv",
+    "https://numpy.org/doc/stable/objects.inv",
+]
+[project.plugins.mkdocstrings.handlers.python.options]
+filters = "public"
+docstring_style = "numpy"
+docstring_section_style = "list"
+relative_crossrefs = true
+scoped_crossrefs = true
+signature_crossrefs = true
+summary = true
+show_symbol_type_heading = true
+show_symbol_type_toc = true
+backlinks = "tree"
+
+[project.plugins.api-autonav]
+modules = [
+    "../jbpy",
+]
