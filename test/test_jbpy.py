@@ -58,6 +58,7 @@ EXPECTED_TRES = (
     "REGPTB",
     "RPC00B",
     "SECTGA",
+    "SECURA",
     "STDIDC",
     "USE00A",
 )
