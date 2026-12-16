@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- TRE support: SECURA
 - `core.dlvl_ccs_origins` function
 
 ### Changed
@@ -20,10 +21,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.7.0] - 2026-11-13
 
-## Added
+### Added
 - Functions for reading and writing uncompressed image data
 
-## Removed
+### Removed
 - Some image_data helper functions
 
 
