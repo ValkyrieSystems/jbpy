@@ -1968,6 +1968,7 @@ class ImageSubheader(Group):
                 default=1,
             )
         )
+        # NBANDS handler adds:
         # XBANDS
         # IREPBANDn
         # ISUBCATn
@@ -1976,6 +1977,7 @@ class ImageSubheader(Group):
         # NLUTSn
         # NELUTn
         # LUTDn
+        self._nbands_handler(self["NBANDS"])
         self._append(
             Field(
                 "ISYNC",
@@ -3115,26 +3117,21 @@ class Jbp(Group):
         self.update_clevel()  # must be after lengths
 
     def _clevel_ccs_extent(self) -> int:
+        origins = self.dlvl_ccs_origins()
+
         min_ccs_row = min_ccs_col = 0
         max_ccs_row = max_ccs_col = 0
 
-        level_origin = {0: {"row": 0, "col": 0}}
         for imseg in self["ImageSegments"]:
-            alvl = imseg["subheader"]["IALVL"].value
             dlvl = imseg["subheader"]["IDLVL"].value
-            iloc_row, iloc_col = imseg["subheader"]["ILOC"].value
             nrows = imseg["subheader"]["NROWS"].value
             ncols = imseg["subheader"]["NCOLS"].value
-            level_origin[dlvl] = {
-                "row": level_origin[alvl]["row"] + iloc_row,
-                "col": level_origin[alvl]["col"] + iloc_col,
-            }
 
-            min_ccs_row = min(min_ccs_row, level_origin[dlvl]["row"])
-            min_ccs_col = min(min_ccs_col, level_origin[dlvl]["col"])
+            min_ccs_row = min(min_ccs_row, origins[dlvl][0])
+            min_ccs_col = min(min_ccs_col, origins[dlvl][1])
 
-            max_ccs_row = max(max_ccs_row, level_origin[dlvl]["row"] + nrows)
-            max_ccs_col = max(max_ccs_col, level_origin[dlvl]["col"] + ncols)
+            max_ccs_row = max(max_ccs_row, origins[dlvl][0] + nrows)
+            max_ccs_col = max(max_ccs_col, origins[dlvl][1] + ncols)
 
         if len(self["GraphicSegments"]):
             logger.warning("CLEVEL of JBPs with Graphic Segments is not supported")
@@ -3365,6 +3362,58 @@ class Jbp(Group):
             clevel = max(clevel, getattr(self, helper)())
 
         self["FileHeader"]["CLEVEL"].value = clevel
+
+    def dlvl_ccs_origins(self) -> dict[int, tuple[int, int]]:
+        """Find the absolute CCS origins of each DLVL
+
+        Returns
+        -------
+        dict of {int : (int, int)}
+            Each DLVL's absolute CCS (row, column) origin.
+        """
+
+        dlvl_mapping = {}  # dlvl -> (alvl, loc)
+
+        def _add(seg_dlvl, seg_alvl, seg_loc):
+            if seg_dlvl in dlvl_mapping:
+                logger.warning(f"Duplicate DLVL ({seg_dlvl})")
+            dlvl_mapping[seg_dlvl] = (seg_alvl, seg_loc)
+
+        for seg in self["ImageSegments"]:
+            _add(
+                seg["subheader"]["IDLVL"].value,
+                seg["subheader"]["IALVL"].value,
+                seg["subheader"]["ILOC"].value,
+            )
+
+        for seg in self["GraphicSegments"]:
+            _add(
+                seg["subheader"]["SDLVL"].value,
+                seg["subheader"]["SALVL"].value,
+                seg["subheader"]["SLOC"].value,
+            )
+
+        def _find_origin(dlvl):
+            visited = set()
+            attached_to, loc = dlvl_mapping[dlvl]
+            visited.add(dlvl)
+            origin_row, origin_col = loc
+
+            while attached_to != 0:
+                if attached_to in visited:
+                    raise RuntimeError("DLVL/ALVL cycle detected")
+                visited.add(attached_to)
+
+                attached_to, loc = dlvl_mapping[attached_to]
+                origin_row += loc[0]
+                origin_col += loc[1]
+            return origin_row, origin_col
+
+        result = {}
+        for dlvl in dlvl_mapping.keys():
+            result[dlvl] = _find_origin(dlvl)
+            dlvl_mapping[dlvl] = (0, result[dlvl])  # cache result
+        return result
 
 
 class TreSequence(ComponentCollection, collections.abc.MutableSequence):
