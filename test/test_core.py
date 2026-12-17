@@ -342,6 +342,12 @@ def test_fileheader(capsys):
     assert "GraphicSegments" in json.loads(ntf.as_json())
 
 
+def test_imseg_default():
+    ntf = empty_nitf()
+    ntf["FileHeader"]["NUMI"].value = 1
+    check_roundtrip(ntf)
+
+
 def test_imseg():
     ntf = empty_nitf()
     add_imseg(ntf)
@@ -619,17 +625,18 @@ def test_binaryplaceholder():
 def test_clevel():
     ntf = empty_nitf()
     ntf["FileHeader"]["NUMI"].value = 2
-    ntf["ImageSegments"][0]["subheader"]["IDLVL"].value = 1
-    ntf["ImageSegments"][0]["subheader"]["IALVL"].value = 0
-    ntf["ImageSegments"][0]["subheader"]["ILOC"].value = (500, 500)
-    ntf["ImageSegments"][0]["subheader"]["NROWS"].value = 1000
-    ntf["ImageSegments"][0]["subheader"]["NCOLS"].value = 1000
+    # test with IDLVLs not physically ordered in the file
+    ntf["ImageSegments"][1]["subheader"]["IDLVL"].value = 1
+    ntf["ImageSegments"][1]["subheader"]["IALVL"].value = 0
+    ntf["ImageSegments"][1]["subheader"]["ILOC"].value = (500, 500)
+    ntf["ImageSegments"][1]["subheader"]["NROWS"].value = 1000
+    ntf["ImageSegments"][1]["subheader"]["NCOLS"].value = 1000
 
-    ntf["ImageSegments"][1]["subheader"]["IDLVL"].value = 2
-    ntf["ImageSegments"][1]["subheader"]["IALVL"].value = 1
-    ntf["ImageSegments"][1]["subheader"]["ILOC"].value = (0, 0)
-    ntf["ImageSegments"][1]["subheader"]["NROWS"].value = 1
-    ntf["ImageSegments"][1]["subheader"]["NCOLS"].value = 1
+    ntf["ImageSegments"][0]["subheader"]["IDLVL"].value = 2
+    ntf["ImageSegments"][0]["subheader"]["IALVL"].value = 1
+    ntf["ImageSegments"][0]["subheader"]["ILOC"].value = (0, 0)
+    ntf["ImageSegments"][0]["subheader"]["NROWS"].value = 1
+    ntf["ImageSegments"][0]["subheader"]["NCOLS"].value = 1
     assert ntf._clevel_ccs_extent() == 3
     assert ntf._clevel_image_size() == 3
     ntf["ImageSegments"][1]["subheader"]["ILOC"].value = (2000, 2000)
@@ -695,6 +702,12 @@ def add_txtseg(ntf):
     return ntf
 
 
+def test_txtseg_default():
+    ntf = empty_nitf()
+    ntf["FileHeader"]["NUMT"].value = 1
+    check_roundtrip(ntf)
+
+
 def test_txtseg():
     ntf = empty_nitf()
     add_txtseg(ntf)
@@ -709,6 +722,12 @@ def test_txtseg():
     subheader["TXSHDL"].value = 100
     assert "TXSOFL" in subheader
     assert "TXSHD" in subheader
+
+
+def test_graphicseg_default():
+    ntf = empty_nitf()
+    ntf["FileHeader"]["NUMS"].value = 1
+    check_roundtrip(ntf)
 
 
 def add_graphicseg(ntf):
@@ -884,3 +903,57 @@ def test_subfile_readlines():
     # Try to read but we're at the end
     assert f_jb.readlines() == f_io.readlines() == []
     assert f_jb.tell() == f_io.tell() == length
+
+
+def test_dlvl_ccs_origins():
+    jbp = jbpy.Jbp()
+    jbp["FileHeader"]["NUMI"].value = 2
+    jbp["FileHeader"]["NUMS"].value = 1
+
+    jbp["GraphicSegments"][0]["subheader"]["SDLVL"].value = 5
+    jbp["GraphicSegments"][0]["subheader"]["SALVL"].value = 1
+    jbp["GraphicSegments"][0]["subheader"]["SLOC"].value = (-100, -200)
+
+    jbp["ImageSegments"][0]["subheader"]["IDLVL"].value = 1
+    jbp["ImageSegments"][0]["subheader"]["IALVL"].value = 2
+    jbp["ImageSegments"][0]["subheader"]["ILOC"].value = (10, -20)
+
+    jbp["ImageSegments"][1]["subheader"]["IDLVL"].value = 2
+    jbp["ImageSegments"][1]["subheader"]["IALVL"].value = 0
+    jbp["ImageSegments"][1]["subheader"]["ILOC"].value = (-1, 2)
+    jbp.finalize()
+
+    origins = jbp.dlvl_ccs_origins()
+    assert sorted(origins.keys()) == [1, 2, 5]
+    assert origins[1] == (9, -18)
+    assert origins[2] == (-1, 2)
+    assert origins[5] == (-91, -218)
+
+
+def test_dlvl_ccs_origins_random():
+    rng = np.random.default_rng(123)
+
+    jbp = jbpy.Jbp()
+    jbp["FileHeader"]["NUMI"].value = 500
+    jbp["FileHeader"]["NUMS"].value = 499
+
+    ilocs = rng.integers(-9999, 99999, size=(999, 2))
+
+    for idx, seg in enumerate(jbp["ImageSegments"]):
+        seg["subheader"]["IDLVL"].value = idx + 1
+        seg["subheader"]["IALVL"].value = idx
+        seg["subheader"]["ILOC"].value = ilocs[idx]
+
+    for idx, seg in enumerate(jbp["GraphicSegments"]):
+        seg["subheader"]["SDLVL"].value = 500 + idx + 1
+        seg["subheader"]["SALVL"].value = 500 + idx
+        seg["subheader"]["SLOC"].value = ilocs[500 + idx]
+
+    jbp.finalize()
+
+    origins = jbp.dlvl_ccs_origins()
+    assert sorted(origins.keys()) == list(range(1, 1000))
+    origins_sorted_by_dlvl = list(
+        dict(sorted(origins.items(), key=lambda x: x[0])).values()
+    )
+    np.testing.assert_array_equal(origins_sorted_by_dlvl, np.cumsum(ilocs, axis=0))

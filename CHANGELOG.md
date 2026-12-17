@@ -9,12 +9,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - TRE support: SECURA
+- `Jbp.dlvl_ccs_origins` function
 
 ### Changed
 - Minimum required Python is now 3.13
 
 ### Fixed
 - Typo in `jbpy.extensions.tre.ICHIPB`: "XFRM_FLG" -> "XFRM_FLAG"
+- CLEVEL computation failure when ALVLs referenced later DLVLs
 
 
 ## [0.7.0] - 2026-11-13
