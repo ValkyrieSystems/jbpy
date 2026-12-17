@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - TRE support: SECURA
-- `core.dlvl_ccs_origins` function
+- `Jbp.dlvl_ccs_origins` function
 
 ### Changed
 - Minimum required Python is now 3.13
